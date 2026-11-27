@@ -10,6 +10,8 @@ import {
   ChevronRight,
   FileCheck,
   X,
+  Moon,
+  Sun,
 } from "lucide-react";
 
 import { parseExcelFile } from "./utils/excelParser";
@@ -27,6 +29,47 @@ function App() {
   const [error, setError] = useState("");
   const [groups, setGroups] = useState<Student[][]>([]);
   const [groupCount, setGroupCount] = useState(0);
+
+  const [darkMode, setDarkMode] = useState(() => {
+    return localStorage.getItem("grouplab-theme") === "dark";
+  });
+
+  function toggleTheme() {
+    const nextTheme = !darkMode;
+    setDarkMode(nextTheme);
+    localStorage.setItem("grouplab-theme", nextTheme ? "dark" : "light");
+  }
+
+  const theme = darkMode
+    ? {
+        page: "bg-[#111111] text-white",
+        sidebar: "bg-[#181818] border-[#2a2a2a]",
+        card: "bg-[#1b1b1b] border-[#2a2a2a]",
+        secondary: "bg-[#222222] border-[#303030]",
+        muted: "text-gray-400",
+        subtle: "text-gray-500",
+        border: "border-[#2a2a2a]",
+        tableHead: "bg-[#222222] text-gray-400",
+        hover: "hover:bg-[#242424]",
+        button: "bg-white text-black hover:bg-gray-200",
+        iconBox: "bg-[#242424] text-gray-300",
+        dropzone: "bg-[#1a1a1a] border-[#333333] hover:border-gray-500",
+      }
+    : {
+        page: "bg-[#f7f7f8] text-[#171717]",
+        sidebar: "bg-white border-gray-200",
+        card: "bg-white border-gray-200",
+        secondary: "bg-gray-50 border-gray-200",
+        muted: "text-gray-500",
+        subtle: "text-gray-400",
+        border: "border-gray-200",
+        tableHead: "bg-gray-50 text-gray-500",
+        hover: "hover:bg-gray-50",
+        button: "bg-black text-white hover:bg-gray-800",
+        iconBox: "bg-gray-50 text-gray-600",
+        dropzone:
+          "bg-gray-50/70 border-gray-200 hover:border-gray-400 hover:bg-gray-50",
+      };
 
   async function handleFile(file: File) {
     setError("");
@@ -49,8 +92,6 @@ function App() {
 
       setStudents(parsed.students);
       setFileName(file.name);
-
-      // Reset previously generated groups when a new roster is uploaded
       setGroups([]);
       setGroupCount(0);
     } catch (err) {
@@ -95,9 +136,11 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-[#171717]">
+    <div className={`min-h-screen transition-colors duration-300 ${theme.page}`}>
       {/* Sidebar */}
-      <aside className="fixed left-0 top-0 hidden h-screen w-[250px] border-r border-gray-200 bg-white px-6 py-7 md:flex md:flex-col">
+      <aside
+        className={`fixed left-0 top-0 hidden h-screen w-[250px] border-r px-6 py-7 md:flex md:flex-col ${theme.sidebar}`}
+      >
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-black text-white">
             <Layers3 size={20} />
@@ -105,28 +148,45 @@ function App() {
 
           <div>
             <h1 className="text-lg font-semibold tracking-tight">GroupLab</h1>
-            <p className="text-xs text-gray-500">Classroom toolkit</p>
+            <p className={`text-xs ${theme.muted}`}>Classroom toolkit</p>
           </div>
         </div>
 
         <div className="mt-12">
-          <p className="mb-3 text-xs font-medium uppercase tracking-wider text-gray-400">
+          <p
+            className={`mb-3 text-xs font-medium uppercase tracking-wider ${theme.subtle}`}
+          >
             Workspace
           </p>
 
-          <button className="flex w-full items-center gap-3 rounded-xl bg-gray-100 px-4 py-3 text-sm font-medium">
+          <button
+            className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${darkMode ? "bg-[#252525]" : "bg-gray-100"}`}
+          >
             <Layers3 size={17} />
             Group Generator
           </button>
+
+          {/* Theme Toggle */}
+          <button
+            onClick={toggleTheme}
+            className={`mt-3 flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm transition ${darkMode ? "bg-[#222222] text-gray-200 hover:bg-[#2a2a2a]" : "bg-white text-gray-700 hover:bg-gray-100"}`}
+          >
+            <span className="flex items-center gap-3">
+              {darkMode ? <Sun size={17} /> : <Moon size={17} />}
+              {darkMode ? "Light mode" : "Dark mode"}
+            </span>
+          </button>
         </div>
 
-        <div className="mt-auto rounded-2xl border border-gray-200 bg-gray-50 p-4">
+        <div
+          className={`mt-auto rounded-2xl border p-4 ${theme.secondary}`}
+        >
           <div className="mb-2 flex items-center gap-2 text-sm font-medium">
             <ShieldCheck size={16} />
             Privacy first
           </div>
 
-          <p className="text-xs leading-5 text-gray-500">
+          <p className={`text-xs leading-5 ${theme.muted}`}>
             Your spreadsheets are processed locally in your browser.
           </p>
         </div>
@@ -135,14 +195,18 @@ function App() {
       {/* Main */}
       <main className="md:ml-[250px]">
         {/* Header */}
-        <header className="flex items-center justify-between border-b border-gray-200 bg-white px-6 py-5 md:px-10">
+        <header
+          className={`flex items-center justify-between border-b px-6 py-5 md:px-10 ${theme.sidebar}`}
+        >
           <div>
-            <p className="text-sm text-gray-500">Workspace</p>
+            <p className={`text-sm ${theme.muted}`}>Workspace</p>
             <h2 className="mt-1 text-lg font-semibold">Group Generator</h2>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden rounded-full border border-gray-200 px-4 py-2 text-xs text-gray-500 sm:block">
+            <div
+              className={`hidden rounded-full border px-4 py-2 text-xs sm:block ${theme.border} ${theme.muted}`}
+            >
               Version 1.0
             </div>
 
@@ -156,7 +220,9 @@ function App() {
         <div className="mx-auto max-w-[1100px] px-6 py-10 md:px-10">
           {/* Welcome */}
           <div className="mb-10">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600">
+            <div
+              className={`mb-3 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.card} ${theme.muted}`}
+            >
               <Sparkles size={14} />
               Smart classroom grouping
             </div>
@@ -164,10 +230,10 @@ function App() {
             <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
               Make groups.
               <br />
-              <span className="text-gray-400">Not spreadsheets.</span>
+              <span className={theme.subtle}>Not spreadsheets.</span>
             </h1>
 
-            <p className="mt-4 max-w-lg text-sm leading-6 text-gray-500">
+            <p className={`mt-4 max-w-lg text-sm leading-6 ${theme.muted}`}>
               Upload your class list and create balanced student groups in
               seconds. No manual sorting. No unnecessary hassle.
             </p>
@@ -182,6 +248,7 @@ function App() {
               description={
                 students.length ? "Students imported" : "Awaiting upload"
               }
+              theme={theme}
             />
 
             <StatCard
@@ -191,6 +258,7 @@ function App() {
               description={
                 groups.length ? "Groups generated" : "Not generated yet"
               }
+              theme={theme}
             />
 
             <StatCard
@@ -198,15 +266,16 @@ function App() {
               title="Source"
               value="Excel"
               description="XLSX · XLS · CSV"
+              theme={theme}
             />
           </div>
 
           {/* Upload */}
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm md:p-8">
+          <div className={`rounded-2xl border p-6 shadow-sm md:p-8 ${theme.card}`}>
             <div className="mb-6">
               <h3 className="text-lg font-semibold">Upload class list</h3>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className={`mt-1 text-sm ${theme.muted}`}>
                 Import your students to get started.
               </p>
             </div>
@@ -229,32 +298,34 @@ function App() {
 
                   if (file) handleFile(file);
                 }}
-                className="group flex min-h-[280px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/70 px-6 text-center transition hover:border-gray-400 hover:bg-gray-50"
+                className={`group flex min-h-[280px] flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 text-center transition ${theme.dropzone}`}
               >
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-gray-200 bg-white shadow-sm transition group-hover:scale-105">
-                  <Upload size={22} className="text-gray-700" />
+                <div
+                  className={`mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border shadow-sm transition group-hover:scale-105 ${theme.card}`}
+                >
+                  <Upload size={22} />
                 </div>
 
                 <h4 className="font-medium">Drop your Excel file here</h4>
 
-                <p className="mt-2 text-sm text-gray-500">
+                <p className={`mt-2 text-sm ${theme.muted}`}>
                   or browse files from your device
                 </p>
 
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="mt-6 flex items-center gap-2 rounded-xl bg-black px-5 py-3 text-sm font-medium text-white transition hover:bg-gray-800"
+                  className={`mt-6 flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-medium transition ${theme.button}`}
                 >
                   Upload file
                   <ChevronRight size={16} />
                 </button>
 
-                <p className="mt-4 text-xs text-gray-400">
+                <p className={`mt-4 text-xs ${theme.subtle}`}>
                   Supports XLSX, XLS and CSV files
                 </p>
               </div>
             ) : (
-              <div className="rounded-2xl border border-green-200 bg-green-50/50 p-6">
+              <div className="rounded-2xl border border-green-500/30 bg-green-500/5 p-6">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-green-700">
@@ -264,7 +335,7 @@ function App() {
                     <div>
                       <h4 className="font-medium">{fileName}</h4>
 
-                      <p className="mt-1 text-sm text-gray-500">
+                      <p className={`mt-1 text-sm ${theme.muted}`}>
                         {students.length} students successfully imported
                       </p>
                     </div>
@@ -281,7 +352,7 @@ function App() {
 
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="mt-5 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium transition hover:bg-gray-50"
+                  className={`mt-5 rounded-xl border px-4 py-2 text-sm font-medium transition ${theme.card} ${theme.hover}`}
                 >
                   Replace file
                 </button>
@@ -289,7 +360,7 @@ function App() {
             )}
 
             {loading && (
-              <p className="mt-4 text-sm text-gray-500">
+              <p className={`mt-4 text-sm ${theme.muted}`}>
                 Processing spreadsheet...
               </p>
             )}
@@ -302,21 +373,25 @@ function App() {
           </div>
 
           {/* Format */}
-          <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white p-5 md:flex-row md:items-center">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700">
+          <div
+            className={`mt-6 flex flex-col gap-4 rounded-2xl border p-5 md:flex-row md:items-center ${theme.card}`}
+          >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-500/10 text-green-600">
               <FileSpreadsheet size={20} />
             </div>
 
             <div>
               <h4 className="text-sm font-medium">Spreadsheet format</h4>
 
-              <p className="mt-1 text-sm text-gray-500">
+              <p className={`mt-1 text-sm ${theme.muted}`}>
                 Column 1: Roll number · Column 2: Student name
               </p>
             </div>
 
             <div className="md:ml-auto">
-              <div className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
+              <div
+                className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs ${theme.secondary} ${theme.muted}`}
+              >
                 <ArrowUpRight size={14} />
                 Flexible column mapping coming soon
               </div>
@@ -325,24 +400,30 @@ function App() {
 
           {/* Student Preview */}
           {students.length > 0 && (
-            <div className="mt-8 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-              <div className="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+            <div className={`mt-8 overflow-hidden rounded-2xl border shadow-sm ${theme.card}`}>
+              <div
+                className={`flex items-center justify-between border-b px-6 py-5 ${theme.border}`}
+              >
                 <div>
                   <h3 className="font-semibold">Student preview</h3>
 
-                  <p className="mt-1 text-sm text-gray-500">
+                  <p className={`mt-1 text-sm ${theme.muted}`}>
                     Showing imported students
                   </p>
                 </div>
 
-                <span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-medium">
+                <span
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium ${theme.secondary}`}
+                >
                   {students.length} students
                 </span>
               </div>
 
               <div className="max-h-[400px] overflow-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="sticky top-0 bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
+                  <thead
+                    className={`sticky top-0 ${theme.tableHead}`}
+                  >
                     <tr>
                       <th className="px-6 py-4">#</th>
                       <th className="px-6 py-4">Roll number</th>
@@ -354,9 +435,9 @@ function App() {
                     {students.map((student, index) => (
                       <tr
                         key={student.id}
-                        className="border-t border-gray-100 transition hover:bg-gray-50"
+                        className={`border-t transition ${theme.border} ${theme.hover}`}
                       >
-                        <td className="px-6 py-4 text-gray-400">
+                        <td className={`px-6 py-4 ${theme.subtle}`}>
                           {index + 1}
                         </td>
 
@@ -376,21 +457,25 @@ function App() {
           {/* Group Configuration */}
           {students.length > 0 && (
             <GroupConfiguration
-              studentCount={students.length}
-              onGenerate={handleGenerate}
-            />
+  studentCount={students.length}
+  onGenerate={handleGenerate}
+  darkMode={darkMode}
+/>
           )}
 
           {/* Group Results */}
           {groups.length > 0 && (
             <GroupResults
-              groups={groups}
-              onRegenerate={handleRegenerate}
-            />
+  groups={groups}
+  onRegenerate={handleRegenerate}
+  darkMode={darkMode}
+/>
           )}
 
           {/* Footer */}
-          <footer className="mt-10 flex flex-col justify-between gap-3 border-t border-gray-200 pt-6 text-xs text-gray-400 sm:flex-row">
+          <footer
+            className={`mt-10 flex flex-col justify-between gap-3 border-t pt-6 text-xs sm:flex-row ${theme.border} ${theme.subtle}`}
+          >
             <p>GroupLab · Classroom group generator</p>
             <p>Simple. Fair. Efficient.</p>
           </footer>
@@ -405,25 +490,33 @@ function StatCard({
   title,
   value,
   description,
+  theme,
 }: {
   icon: React.ReactNode;
   title: string;
   value: string;
   description: string;
+  theme: {
+    card: string;
+    muted: string;
+    iconBox: string;
+  };
 }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div className={`rounded-2xl border p-5 shadow-sm ${theme.card}`}>
       <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-500">{title}</p>
+        <p className={`text-sm ${theme.muted}`}>{title}</p>
 
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-50 text-gray-600">
+        <div
+          className={`flex h-9 w-9 items-center justify-center rounded-xl ${theme.iconBox}`}
+        >
           {icon}
         </div>
       </div>
 
       <h3 className="mt-4 text-2xl font-semibold">{value}</h3>
 
-      <p className="mt-1 text-xs text-gray-400">{description}</p>
+      <p className={`mt-1 text-xs ${theme.muted}`}>{description}</p>
     </div>
   );
 }

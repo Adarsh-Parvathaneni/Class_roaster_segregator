@@ -2,8 +2,6 @@
 
 :root {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  color: #171717;
-  background: #f7f7f8;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -32,4 +30,24 @@ button {
 ::selection {
   background: #dbeafe;
   color: #111827;
+}
+
+/* Theme transitions */
+html,
+body,
+div,
+aside,
+main,
+header,
+section,
+footer,
+button,
+table,
+tr,
+td,
+th {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
 }

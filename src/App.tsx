@@ -12,6 +12,10 @@ import {
   X,
   Moon,
   Sun,
+  Pencil,
+  Trash2,
+  Plus,
+  Save,
 } from "lucide-react";
 
 import { parseExcelFile } from "./utils/excelParser";
@@ -33,6 +37,16 @@ function App() {
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem("grouplab-theme") === "dark";
   });
+
+  // Editing student
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editRoll, setEditRoll] = useState("");
+  const [editName, setEditName] = useState("");
+
+  // Adding student
+  const [addingStudent, setAddingStudent] = useState(false);
+  const [newRoll, setNewRoll] = useState("");
+  const [newName, setNewName] = useState("");
 
   function toggleTheme() {
     const nextTheme = !darkMode;
@@ -71,6 +85,11 @@ function App() {
           "bg-gray-50/70 border-gray-200 hover:border-gray-400 hover:bg-gray-50",
       };
 
+  function clearGroups() {
+    setGroups([]);
+    setGroupCount(0);
+  }
+
   async function handleFile(file: File) {
     setError("");
     setLoading(true);
@@ -92,8 +111,9 @@ function App() {
 
       setStudents(parsed.students);
       setFileName(file.name);
-      setGroups([]);
-      setGroupCount(0);
+      clearGroups();
+      setEditingId(null);
+      setAddingStudent(false);
     } catch (err) {
       setError(
         err instanceof Error
@@ -119,8 +139,87 @@ function App() {
     setStudents([]);
     setFileName("");
     setError("");
-    setGroups([]);
-    setGroupCount(0);
+    clearGroups();
+    setEditingId(null);
+    setAddingStudent(false);
+  }
+
+  // Edit student
+  function startEditing(student: Student) {
+    setEditingId(student.id);
+    setEditRoll(student.rollNumber);
+    setEditName(student.name);
+    setAddingStudent(false);
+  }
+
+  function saveEdit() {
+    if (!editRoll.trim() || !editName.trim()) {
+      setError("Roll number and name cannot be empty.");
+      return;
+    }
+
+    setStudents((previous) =>
+      previous.map((student) =>
+        student.id === editingId
+          ? {
+              ...student,
+              rollNumber: editRoll.trim(),
+              name: editName.trim(),
+            }
+          : student,
+      ),
+    );
+
+    setEditingId(null);
+    setError("");
+    clearGroups();
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditRoll("");
+    setEditName("");
+  }
+
+  // Delete student
+  function deleteStudent(studentId: string) {
+    const confirmed = window.confirm(
+      "Are you sure you want to remove this student?",
+    );
+
+    if (!confirmed) return;
+
+    setStudents((previous) =>
+      previous.filter((student) => student.id !== studentId),
+    );
+
+    if (editingId === studentId) {
+      setEditingId(null);
+    }
+
+    clearGroups();
+  }
+
+  // Add student
+  function saveNewStudent() {
+    if (!newRoll.trim() || !newName.trim()) {
+      setError("Please enter both the roll number and name.");
+      return;
+    }
+
+    const newStudent: Student = {
+      id: crypto.randomUUID(),
+      rollNumber: newRoll.trim(),
+      name: newName.trim(),
+    };
+
+    setStudents((previous) => [...previous, newStudent]);
+
+    setNewRoll("");
+    setNewName("");
+    setAddingStudent(false);
+    setError("");
+    clearGroups();
   }
 
   function handleGenerate(count: number) {
@@ -160,7 +259,9 @@ function App() {
           </p>
 
           <button
-            className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${darkMode ? "bg-[#252525]" : "bg-gray-100"}`}
+            className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${
+              darkMode ? "bg-[#252525]" : "bg-gray-100"
+            }`}
           >
             <Layers3 size={17} />
             Group Generator
@@ -169,7 +270,11 @@ function App() {
           {/* Theme Toggle */}
           <button
             onClick={toggleTheme}
-            className={`mt-3 flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm transition ${darkMode ? "bg-[#222222] text-gray-200 hover:bg-[#2a2a2a]" : "bg-white text-gray-700 hover:bg-gray-100"}`}
+            className={`mt-3 flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm transition ${
+              darkMode
+                ? "bg-[#222222] text-gray-200 hover:bg-[#2a2a2a]"
+                : "bg-white text-gray-700 hover:bg-gray-100"
+            }`}
           >
             <span className="flex items-center gap-3">
               {darkMode ? <Sun size={17} /> : <Moon size={17} />}
@@ -178,9 +283,7 @@ function App() {
           </button>
         </div>
 
-        <div
-          className={`mt-auto rounded-2xl border p-4 ${theme.secondary}`}
-        >
+        <div className={`mt-auto rounded-2xl border p-4 ${theme.secondary}`}>
           <div className="mb-2 flex items-center gap-2 text-sm font-medium">
             <ShieldCheck size={16} />
             Privacy first
@@ -336,7 +439,7 @@ function App() {
                       <h4 className="font-medium">{fileName}</h4>
 
                       <p className={`mt-1 text-sm ${theme.muted}`}>
-                        {students.length} students successfully imported
+                        {students.length} students currently in roster
                       </p>
                     </div>
                   </div>
@@ -400,34 +503,115 @@ function App() {
 
           {/* Student Preview */}
           {students.length > 0 && (
-            <div className={`mt-8 overflow-hidden rounded-2xl border shadow-sm ${theme.card}`}>
+            <div
+              className={`mt-8 overflow-hidden rounded-2xl border shadow-sm ${theme.card}`}
+            >
+              {/* Preview Header */}
               <div
-                className={`flex items-center justify-between border-b px-6 py-5 ${theme.border}`}
+                className={`flex flex-col gap-4 border-b px-6 py-5 sm:flex-row sm:items-center sm:justify-between ${theme.border}`}
               >
                 <div>
                   <h3 className="font-semibold">Student preview</h3>
 
                   <p className={`mt-1 text-sm ${theme.muted}`}>
-                    Showing imported students
+                    Edit, remove or add students to your roster
                   </p>
                 </div>
 
-                <span
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium ${theme.secondary}`}
-                >
-                  {students.length} students
-                </span>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`rounded-full px-3 py-1.5 text-xs font-medium ${theme.secondary}`}
+                  >
+                    {students.length} students
+                  </span>
+
+                  <button
+                    onClick={() => {
+                      setAddingStudent(!addingStudent);
+                      setEditingId(null);
+                      setError("");
+                    }}
+                    className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
+                      darkMode
+                        ? "bg-white text-black hover:bg-gray-200"
+                        : "bg-black text-white hover:bg-gray-800"
+                    }`}
+                  >
+                    <Plus size={16} />
+                    Add student
+                  </button>
+                </div>
               </div>
 
-              <div className="max-h-[400px] overflow-auto">
+              {/* Add Student Form */}
+              {addingStudent && (
+                <div
+                  className={`border-b p-5 ${theme.border} ${
+                    darkMode ? "bg-[#222222]" : "bg-gray-50"
+                  }`}
+                >
+                  <h4 className="mb-4 text-sm font-medium">New student</h4>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      placeholder="Roll number"
+                      value={newRoll}
+                      onChange={(e) => setNewRoll(e.target.value)}
+                      className={`rounded-xl border px-4 py-3 text-sm outline-none ${
+                        darkMode
+                          ? "border-gray-700 bg-[#171717] text-white focus:border-white"
+                          : "border-gray-200 bg-white text-gray-900 focus:border-black"
+                      }`}
+                    />
+
+                    <input
+                      placeholder="Student name"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      className={`rounded-xl border px-4 py-3 text-sm outline-none ${
+                        darkMode
+                          ? "border-gray-700 bg-[#171717] text-white focus:border-white"
+                          : "border-gray-200 bg-white text-gray-900 focus:border-black"
+                      }`}
+                    />
+                  </div>
+
+                  <div className="mt-4 flex gap-2">
+                    <button
+                      onClick={saveNewStudent}
+                      className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium ${
+                        darkMode
+                          ? "bg-white text-black hover:bg-gray-200"
+                          : "bg-black text-white hover:bg-gray-800"
+                      }`}
+                    >
+                      <Save size={15} />
+                      Save student
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setAddingStudent(false);
+                        setNewRoll("");
+                        setNewName("");
+                      }}
+                      className={`rounded-xl border px-4 py-2.5 text-sm ${theme.border}`}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Table */}
+              <div className="max-h-[500px] overflow-auto">
                 <table className="w-full text-left text-sm">
-                  <thead
-                    className={`sticky top-0 ${theme.tableHead}`}
-                  >
+                  <thead className={`sticky top-0 ${theme.tableHead}`}>
                     <tr>
-                      <th className="px-6 py-4">#</th>
-                      <th className="px-6 py-4">Roll number</th>
-                      <th className="px-6 py-4">Name</th>
+                      <th className="px-5 py-4">#</th>
+                      <th className="px-5 py-4">Roll number</th>
+                      <th className="px-5 py-4">Name</th>
+                      <th className="px-5 py-4 text-right">Actions</th>
                     </tr>
                   </thead>
 
@@ -437,15 +621,90 @@ function App() {
                         key={student.id}
                         className={`border-t transition ${theme.border} ${theme.hover}`}
                       >
-                        <td className={`px-6 py-4 ${theme.subtle}`}>
+                        <td className={`px-5 py-4 ${theme.subtle}`}>
                           {index + 1}
                         </td>
 
-                        <td className="px-6 py-4 font-medium">
-                          {student.rollNumber}
-                        </td>
+                        {/* Editing */}
+                        {editingId === student.id ? (
+                          <>
+                            <td className="px-5 py-3">
+                              <input
+                                value={editRoll}
+                                onChange={(e) => setEditRoll(e.target.value)}
+                                className={`w-full rounded-lg border px-3 py-2 outline-none ${
+                                  darkMode
+                                    ? "border-gray-700 bg-[#222222] text-white focus:border-white"
+                                    : "border-gray-200 bg-white focus:border-black"
+                                }`}
+                              />
+                            </td>
 
-                        <td className="px-6 py-4">{student.name}</td>
+                            <td className="px-5 py-3">
+                              <input
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                className={`w-full rounded-lg border px-3 py-2 outline-none ${
+                                  darkMode
+                                    ? "border-gray-700 bg-[#222222] text-white focus:border-white"
+                                    : "border-gray-200 bg-white focus:border-black"
+                                }`}
+                              />
+                            </td>
+
+                            <td className="px-5 py-3">
+                              <div className="flex justify-end gap-2">
+                                <button
+                                  onClick={saveEdit}
+                                  title="Save changes"
+                                  className="rounded-lg bg-green-500/10 p-2 text-green-600 hover:bg-green-500/20"
+                                >
+                                  <Save size={16} />
+                                </button>
+
+                                <button
+                                  onClick={cancelEdit}
+                                  title="Cancel"
+                                  className={`rounded-lg p-2 ${theme.hover} ${theme.muted}`}
+                                >
+                                  <X size={16} />
+                                </button>
+                              </div>
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="px-5 py-4 font-medium">
+                              {student.rollNumber}
+                            </td>
+
+                            <td className="px-5 py-4">{student.name}</td>
+
+                            <td className="px-5 py-4">
+                              <div className="flex justify-end gap-2">
+                                <button
+                                  onClick={() => startEditing(student)}
+                                  title="Edit student"
+                                  className={`rounded-lg p-2 transition ${
+                                    darkMode
+                                      ? "text-gray-400 hover:bg-[#333333] hover:text-white"
+                                      : "text-gray-500 hover:bg-gray-100 hover:text-black"
+                                  }`}
+                                >
+                                  <Pencil size={16} />
+                                </button>
+
+                                <button
+                                  onClick={() => deleteStudent(student.id)}
+                                  title="Remove student"
+                                  className="rounded-lg p-2 text-red-500 transition hover:bg-red-500/10"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </div>
+                            </td>
+                          </>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -457,19 +716,19 @@ function App() {
           {/* Group Configuration */}
           {students.length > 0 && (
             <GroupConfiguration
-  studentCount={students.length}
-  onGenerate={handleGenerate}
-  darkMode={darkMode}
-/>
+              studentCount={students.length}
+              onGenerate={handleGenerate}
+              darkMode={darkMode}
+            />
           )}
 
           {/* Group Results */}
           {groups.length > 0 && (
             <GroupResults
-  groups={groups}
-  onRegenerate={handleRegenerate}
-  darkMode={darkMode}
-/>
+              groups={groups}
+              onRegenerate={handleRegenerate}
+              darkMode={darkMode}
+            />
           )}
 
           {/* Footer */}
